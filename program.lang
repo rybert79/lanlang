@@ -1,0 +1,6 @@
+let name = "Rybert"
+let age = 16
+
+say("Hello World!")
+say(name)
+say(age)
