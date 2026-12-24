@@ -80,5 +80,5 @@ Output
 
 ## Project Status
 
-LanLang is currently in early development. New features and language capabilities will be added gradually.
+LanLang v0.1 — Development paused.
 ---
