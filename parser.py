@@ -1,4 +1,4 @@
-from ast_nodes import VariableDeclaration, Literal, SayStatement
+from ast_nodes import VariableDeclaration, Literal, SayStatement, BinaryOperation
 
 
 class Parser:
@@ -18,55 +18,77 @@ class Parser:
         else:
             return None
 
-    def parse_variable_declaration(self):
-        step = 0
-        nama = ""
-        while self.current_token():
-            item = self.current_token()
-            if item.value == "let" and step == 0:
-                step += 1
+    def expect(self, token_type, pesan):
+        item = self.current_token()
+        if item is None or item.type != token_type:
+            ditemukan = "akhir file" if item is None else repr(item.value)
+            raise SyntaxError(f"{pesan}, tapi ketemu {ditemukan}")
+        self.advance()
+        return item
 
-            elif item.type == "IDENTIFIER" and step == 1:
-                step += 1
-                nama = item.value
+    def parse_factor(self):
+        item = self.current_token()
 
-            elif item.type == "EQUAL" and step == 2:
-                step += 1
-
-            elif item.type in ["STRING", "NUMBER"] and step == 3:
-                return (VariableDeclaration(nama, Literal(item.value, item.type)))
+        if item is not None and item.type in ["NUMBER", "IDENTIFIER", "STRING"]:
             self.advance()
+            return Literal(item.value, item.type)
+
+        if item is not None and item.type == "LEFT_PAREN":
+            self.advance()
+            isi = self.parse_expression()
+            self.expect("RIGHT_PAREN", "Harusnya ada ')'")
+            return isi
+
+        ditemukan = "akhir file" if item is None else repr(item.value)
+        raise SyntaxError(f"Harusnya ada nilai, tapi ketemu {ditemukan}")
+
+    def parse_term(self):
+        left = self.parse_factor()
+
+        while self.current_token() and self.current_token().type in ["MULTIPLY", "DIVIDE"]:
+            op = self.current_token().value
+            self.advance()
+            left = BinaryOperation(left, op, self.parse_factor())
+
+        return left
+
+    def parse_expression(self):
+        left = self.parse_term()
+
+        while self.current_token() and self.current_token().type in ["MINUS", "PLUS"]:
+            op = self.current_token().value
+            self.advance()
+            left = BinaryOperation(left, op, self.parse_term())
+
+        return left
+
+    def parse_variable_declaration(self):
+        self.advance()  # lewati "let"
+        nama = self.expect("IDENTIFIER", "Harusnya ada nama variabel setelah let").value
+        if not nama.isidentifier():
+            raise SyntaxError(f"Nama variabel tidak valid: {nama!r}")
+        self.expect("EQUAL", "Harusnya ada '=' setelah nama variabel")
+        return VariableDeclaration(nama, self.parse_expression())
 
     def parse_saystatement(self):
-        step = 0
-        literal = ""
-        data_type = ""
-        while self.current_token():
-            item = self.current_token()
-            if item.value == "say" and step == 0:
-                step += 1
-
-            elif item.type == "LEFT_PAREN" and step == 1:
-                step += 1
-
-            elif item.type in ["STRING", "IDENTIFIER"] and step == 2:
-                step += 1
-                literal += item.value
-                data_type += item.type
-
-            elif item.type == "RIGHT_PAREN" and step == 3:
-                return (SayStatement(Literal(literal, data_type)))
-            self.advance()
+        self.advance()  # lewati "say"
+        self.expect("LEFT_PAREN", "Harusnya ada '(' setelah say")
+        value = self.parse_expression()
+        self.expect("RIGHT_PAREN", "Harusnya ada ')' untuk menutup say")
+        return SayStatement(value)
 
     def parse_program(self):
         parse = []
         while self.current_token():
             item = self.current_token()
-            if item.value == "let":
+
+            if item.type == "KEYWORD" and item.value == "let":
                 parse.append(self.parse_variable_declaration())
 
-            elif item.value == "say":
+            elif item.type == "KEYWORD" and item.value == "say":
                 parse.append(self.parse_saystatement())
 
-            self.advance()
+            else:
+                raise SyntaxError(f"Perintah tidak dikenal: {item.value!r}")
+
         return parse

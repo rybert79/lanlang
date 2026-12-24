@@ -1,4 +1,4 @@
-from ast_nodes import SayStatement, VariableDeclaration
+from ast_nodes import SayStatement, VariableDeclaration, BinaryOperation
 
 
 class Interpreter:
@@ -6,21 +6,17 @@ class Interpreter:
         self.variables = {}
         self.parser = parser
 
+    def evaluate(self, node):
+        if isinstance(node, BinaryOperation):
+            return node.evaluate(self.variables)
+
+        return node.resolve(self.variables)
+
     def execute_variable_declaration(self, item):
-        if item.value.data_type == "NUMBER":
-            literal = int(item.value.value)
-        else:
-            literal = item.value.value
-        self.variables[item.name] = literal
+        self.variables[item.name] = self.evaluate(item.value)
 
     def execute_saystatement(self, item):
-        if item.value.data_type == "IDENTIFIER":
-            literal = self.variables[item.value.value]
-
-        else:
-            literal = item.value.value
-
-        print(literal)
+        print(self.evaluate(item.value))
 
     def inter(self):
         for item in self.parser:

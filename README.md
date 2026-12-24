@@ -81,11 +81,4 @@ Output
 ## Project Status
 
 LanLang is currently in early development. New features and language capabilities will be added gradually.
-
-## Motivation
-
-This project was created as a way to learn Python more deeply and explore the fundamentals of programming language implementation.
-
 ---
-
-**Built with Python 🐍**

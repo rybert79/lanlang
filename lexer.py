@@ -3,7 +3,7 @@ from tokens import Token
 
 class Lexer:
     def __init__(self, source) -> None:
-        self.source = source.replace("\n", " ")
+        self.source = source
         self.position = 0
         self.KEYWORD = ["let", "say"]
 
@@ -41,43 +41,34 @@ class Lexer:
         else:
             return Token("IDENTIFIER", value)
 
-    def split_diy(self, text):
-        pemisah = ["(", ")", '"', " ", "+", "-", "*", "/"]
-        temp = ""
-        hasil = []
-        for i in range(len(text)):
-
-            if text[i] not in pemisah:
-                temp += text[i]
-
-            elif text[i] in pemisah:
-                if temp:
-                    hasil.append(temp)
-                hasil.append(text[i])
-                temp = ""
-
-        if temp:
-            hasil.append(temp)
-
-        return hasil
-
     def tokenize(self):
-        source_baru = [x for x in self.split_diy(self.source) if x != " "]
+        pemisah = '()"=+-*/'
         tokens = []
-        is_string = False
-        string = []
+        i = 0
 
-        for item in source_baru:
-            if item == '"':
-                if is_string:
-                    tokens.append(self.identifikasi(" ".join(string), identification="string"))
-                    string.clear()
-                is_string = not is_string
+        while i < len(self.source):
+            char = self.source[i]
 
-            elif is_string:
-                string.append(item)
+            if char.isspace():
+                i += 1
 
-            if not is_string and item != '"':
-                tokens.append(self.identifikasi(item))
+            elif char == '"':
+                akhir = self.source.find('"', i + 1)
+                if akhir == -1:
+                    raise SyntaxError('String belum ditutup dengan tanda "')
+                isi = self.source[i + 1:akhir]
+                tokens.append(self.identifikasi(isi, identification="string"))
+                i = akhir + 1
+
+            elif char in pemisah:
+                tokens.append(self.identifikasi(char))
+                i += 1
+
+            else:
+                awal = i
+                while (i < len(self.source) and not self.source[i].isspace()
+                       and self.source[i] not in pemisah):
+                    i += 1
+                tokens.append(self.identifikasi(self.source[awal:i]))
 
         return tokens
