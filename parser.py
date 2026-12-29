@@ -12,6 +12,11 @@ class Parser:
         else:
             return None
 
+    def location(self, item):
+        if item is None or item.line < 0:
+            return ""
+        return f" (baris {item.line}, kolom {item.column})"
+
     def advance(self):
         if len(self.tokens) > self.position:
             self.position += 1
@@ -22,7 +27,7 @@ class Parser:
         item = self.current_token()
         if item is None or item.type != token_type:
             ditemukan = "akhir file" if item is None else repr(item.value)
-            raise SyntaxError(f"{pesan}, tapi ketemu {ditemukan}")
+            raise SyntaxError(f"{pesan}, tapi ketemu {ditemukan}{self.location(item)}")
         self.advance()
         return item
 
@@ -40,7 +45,7 @@ class Parser:
             return isi
 
         ditemukan = "akhir file" if item is None else repr(item.value)
-        raise SyntaxError(f"Harusnya ada nilai, tapi ketemu {ditemukan}")
+        raise SyntaxError(f"Harusnya ada nilai, tapi ketemu {ditemukan}{self.location(item)}")
 
     def parse_term(self):
         left = self.parse_factor()
@@ -66,7 +71,7 @@ class Parser:
         self.advance()  # lewati "let"
         nama = self.expect("IDENTIFIER", "Harusnya ada nama variabel setelah let").value
         if not nama.isidentifier():
-            raise SyntaxError(f"Nama variabel tidak valid: {nama!r}")
+            raise SyntaxError(f"Nama variabel tidak valid: {nama!r}{self.location(self.tokens[self.position - 1])}")
         self.expect("EQUAL", "Harusnya ada '=' setelah nama variabel")
         return VariableDeclaration(nama, self.parse_expression())
 
@@ -89,6 +94,6 @@ class Parser:
                 parse.append(self.parse_saystatement())
 
             else:
-                raise SyntaxError(f"Perintah tidak dikenal: {item.value!r}")
+                raise SyntaxError(f"Perintah tidak dikenal: {item.value!r}{self.location(item)}")
 
         return parse

@@ -1,3 +1,6 @@
+from typing import Union
+
+
 class VariableDeclaration:
     def __init__(self, name, value) -> None:
         self.name = name
@@ -27,7 +30,7 @@ class BinaryOperation:
 
         return value
 
-    def evaluate(self, variables) -> float:
+    def evaluate(self, variables) -> Union[int, float]:
         a = self._resolve(self.left, variables)
         b = self._resolve(self.right, variables)
 

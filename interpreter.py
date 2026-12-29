@@ -13,6 +13,8 @@ class Interpreter:
         return node.resolve(self.variables)
 
     def execute_variable_declaration(self, item):
+        if item.name in self.variables:
+            raise NameError(f"Variabel {item.name!r} sudah dibuat")
         self.variables[item.name] = self.evaluate(item.value)
 
     def execute_saystatement(self, item):
